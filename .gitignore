@@ -2,7 +2,6 @@
 *.tfvars
 .terraform
 *.tfstate*
-*.lock.hcl
 *.log
 .vscode
 reports
