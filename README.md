@@ -167,3 +167,53 @@ AND DISCLAIMERS APPLY EXCEPT TO THE EXTENT PROHIBITED BY APPLICABLE LAW.
 
 MariaDB Community License - [LICENSE](https://mariadb.com/kb/en/mariadb-licenses/)
 MySQL Community Edition - [LICENSE](https://github.com/mysql/mysql-server/blob/8.0/LICENSE)
+
+## Implementation details
+
+This fork deploys the retail store to AWS on Amazon EKS, with its own Terraform and GitHub Actions pipeline. The sections below describe the design; the status of each part is tracked in the pull requests.
+
+### Runtime architecture
+
+![Runtime architecture](docs/images/aws-runtime-architecture.svg)
+
+The load balancer sits in public subnets. All nodes, services and data stores sit in private subnets across two or three availability zones. The services reach AWS APIs through VPC endpoints, and a NAT gateway can be switched on with the `enable_nat` variable if a dependency needs the internet.
+
+### Pipeline and Terraform stacks
+
+![Pipeline and Terraform stacks](docs/images/aws-pipeline-and-stacks.svg)
+
+Terraform is split into two stacks, each with its own state:
+
+| Stack                | Contents                                                       | Lifecycle                       |
+| -------------------- | -------------------------------------------------------------- | ------------------------------- |
+| `terraform/bootstrap` | S3 state bucket, GitHub OIDC provider, CI roles, ECR repositories | Applied once by hand, kept      |
+| `terraform/main`      | VPC, endpoints, EKS, databases, queues, pod roles               | Applied by the pipeline, destroyed after each session |
+
+### Design decisions
+
+| Decision      | Choice                                   | Reason and trade-off                                                                                      |
+| ------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Orchestrator  | EKS with Auto Mode                       | AWS manages nodes, the load balancer controller and pod identity. Less to operate, less node-level detail shown. |
+| Replicas      | Fixed, no autoscaling                    | Keeps the first version simple. Pod and node autoscaling are possible extensions.                         |
+| Egress        | VPC endpoints, optional single NAT       | Keeps traffic inside AWS. One NAT is a single point of failure, which is acceptable for a short-lived lab. |
+| Catalog data  | RDS MySQL                                | Simpler and cheaper than Aurora for a small catalog.                                                      |
+| Orders data   | RDS PostgreSQL                           | Standard managed PostgreSQL.                                                                              |
+| Checkout data | ElastiCache (Redis)                      | Managed Redis for checkout state.                                                                         |
+| Carts data    | DynamoDB                                 | The only persistent backend the carts service supports, and it needs no password.                         |
+| Messaging     | SQS                                      | Supported by the orders service. Serverless, IAM-authenticated, and avoids a slow, costly broker.        |
+| Chat bot      | Amazon Bedrock (optional)                | Reachable over a VPC endpoint, so it needs no internet access.                                            |
+
+### IAM
+
+| Identity                       | Role             | Allowed                                        |
+| ------------------------------ | ---------------- | ---------------------------------------------- |
+| GitHub Actions (pull requests) | `ci-plan`        | Read-only, for `terraform plan`                |
+| GitHub Actions (`main` only)   | `ci-terraform`   | Create and change infrastructure               |
+| GitHub Actions (`main` only)   | `ci-push`        | Push images to ECR                             |
+| GitHub Actions (`main` only)   | `ci-deploy`      | Deploy workloads to the cluster                |
+| EKS nodes                      | Node role        | Pull images from ECR                           |
+| Carts pod                      | Pod identity     | Read and write one DynamoDB table              |
+| Orders pod                     | Pod identity     | Send messages to one SQS queue                 |
+| UI pod                         | Pod identity     | Invoke one Bedrock model (optional)            |
+
+GitHub authenticates through OpenID Connect, so no AWS access keys are stored. Each role's trust policy matches the exact repository and branch with `StringEquals`. Catalog and checkout need no AWS role.
