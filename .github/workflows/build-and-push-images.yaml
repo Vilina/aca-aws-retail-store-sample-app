@@ -1,0 +1,61 @@
+name: Build and push images
+
+# Pull requests only build. Merges to main also push to ECR, tagged with the commit SHA.
+on:
+  pull_request:
+    branches: [main]
+    paths: [src/**, .github/workflows/build-and-push-images.yaml]
+  push:
+    branches: [main]
+    paths: [src/**, .github/workflows/build-and-push-images.yaml]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  build:
+    name: ${{ matrix.service }}
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [ui, catalog, cart, checkout, orders]
+
+    env:
+      REPOSITORY: retail-store/${{ matrix.service }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - if: github.event_name == 'push'
+        uses: aws-actions/configure-aws-credentials@v6.2.3
+        with:
+          role-to-assume: ${{ vars.AWS_PUSH_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - if: github.event_name == 'push'
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      # Tags are immutable, so a re-run must not push the same commit twice.
+      - name: Check for an existing image
+        if: github.event_name == 'push'
+        id: image
+        run: |
+          if aws ecr describe-images --repository-name "$REPOSITORY" --image-ids imageTag="$GITHUB_SHA" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build
+        if: steps.image.outputs.exists != 'true'
+        run: docker build -t app "src/${{ matrix.service }}"
+
+      - name: Push
+        if: github.event_name == 'push' && steps.image.outputs.exists != 'true'
+        env:
+          IMAGE: ${{ steps.ecr.outputs.registry }}/retail-store/${{ matrix.service }}:${{ github.sha }}
+        run: |
+          docker tag app "$IMAGE"
+          docker push "$IMAGE"
