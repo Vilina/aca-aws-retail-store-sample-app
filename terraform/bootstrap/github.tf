@@ -75,6 +75,7 @@ data "aws_iam_policy_document" "push" {
       "ecr:UploadLayerPart",
       "ecr:CompleteLayerUpload",
       "ecr:PutImage",
+      "ecr:BatchGetImage", # Docker checks for the manifest before pushing it
       "ecr:DescribeImages",
     ]
     resources = [for repo in aws_ecr_repository.service : repo.arn]
