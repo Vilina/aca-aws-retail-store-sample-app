@@ -9,9 +9,9 @@ variable "name" {
   description = "Prefix for resource names."
 }
 
-variable "github_repository" {
+variable "github_subject_prefix" {
   type        = string
-  description = "GitHub repository (owner/name) allowed to assume the CI roles."
+  description = "Start of the OIDC sub claim for the repository allowed to assume the CI roles. GitHub reports it: gh api repos/OWNER/REPO/actions/oidc/customization/sub --jq .sub_claim_prefix"
 }
 
 variable "services" {

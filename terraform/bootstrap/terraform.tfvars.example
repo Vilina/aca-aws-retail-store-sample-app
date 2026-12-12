@@ -1,5 +1,6 @@
 # Copy to terraform.tfvars (gitignored) and adjust.
 region            = "eu-central-1"
-github_repository = "owner/repository"
+# gh api repos/OWNER/REPO/actions/oidc/customization/sub --jq .sub_claim_prefix
+github_subject_prefix = "repo:owner@1111111/repository@2222222222"
 hosted_zone_name  = "example.com"
 domain_name       = "retail.example.com"

@@ -3,10 +3,10 @@ locals {
 
   # Who may assume each role: pull requests may only plan, everything else needs main.
   ci_subjects = {
-    plan      = "repo:${var.github_repository}:pull_request"
-    terraform = "repo:${var.github_repository}:ref:refs/heads/main"
-    push      = "repo:${var.github_repository}:ref:refs/heads/main"
-    deploy    = "repo:${var.github_repository}:ref:refs/heads/main"
+    plan      = "${var.github_subject_prefix}:pull_request"
+    terraform = "${var.github_subject_prefix}:ref:refs/heads/main"
+    push      = "${var.github_subject_prefix}:ref:refs/heads/main"
+    deploy    = "${var.github_subject_prefix}:ref:refs/heads/main"
   }
 }
 
