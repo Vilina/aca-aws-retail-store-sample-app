@@ -5,13 +5,15 @@ Resources the pipeline needs before it can run, and that must survive the nightl
 - S3 bucket for Terraform state (versioned, encrypted, private, native locking)
 - ECR repositories, one per service
 - GitHub OIDC provider and four CI roles (`plan`, `terraform`, `push`, `deploy`)
+- ACM certificate for the store's domain, validated in the existing Route 53 zone
 
 ## Apply (once, by hand)
 
-Use credentials of an administrator in the target account.
+Use credentials of an administrator in the account that holds the hosted zone.
 
 ```bash
 cd terraform/bootstrap
+cp terraform.tfvars.example terraform.tfvars   # then fill in your values
 terraform init
 terraform apply
 ```
