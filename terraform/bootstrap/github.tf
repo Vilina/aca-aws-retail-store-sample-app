@@ -61,7 +61,7 @@ data "aws_iam_policy_document" "plan" {
   }
 }
 
-# push: log in to ECR and upload layers and manifests to the service repositories only.
+# push: log in to ECR, upload images and look up tags in the service repositories only.
 data "aws_iam_policy_document" "push" {
   statement {
     actions   = ["ecr:GetAuthorizationToken"]
@@ -75,6 +75,7 @@ data "aws_iam_policy_document" "push" {
       "ecr:UploadLayerPart",
       "ecr:CompleteLayerUpload",
       "ecr:PutImage",
+      "ecr:DescribeImages",
     ]
     resources = [for repo in aws_ecr_repository.service : repo.arn]
   }
