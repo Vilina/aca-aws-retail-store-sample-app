@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="420" viewBox="0 0 680 420" role="img"><title>Pipeline and Terraform stacks</title><desc>A developer pushes to GitHub, GitHub Actions assumes roles in the kept bootstrap stack through OIDC, and applies the main stack that is destroyed each session.</desc>
+<style>
+text{font-family:Helvetica,Arial,sans-serif;fill:#2C2C2A}
+.th{font-size:14px;font-weight:500}
+.ts{font-size:12px}
+.arr{stroke:#5F5E5A;stroke-width:1.5;fill:none}
+.dash{fill:none;stroke:#888780;stroke-width:0.5;stroke-dasharray:5 4}
+.solid{fill:none;stroke:#888780;stroke-width:0.5}
+.c-purple>rect{fill:#EEEDFE;stroke:#534AB7}
+.c-purple .th{fill:#3C3489}.c-purple .ts{fill:#534AB7}
+.c-teal>rect{fill:#E1F5EE;stroke:#0F6E56}
+.c-teal .th{fill:#085041}.c-teal .ts{fill:#0F6E56}
+.c-gray>rect{fill:#F1EFE8;stroke:#5F5E5A}
+.c-gray .th{fill:#444441}.c-gray .ts{fill:#5F5E5A}
+</style>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<rect width="680" height="420" fill="#ffffff"/>
+<g class="c-gray"><rect x="20" y="30" width="150" height="40" rx="8" stroke-width="0.5"/><text class="th" x="95" y="50" text-anchor="middle" dominant-baseline="central">Developer</text></g>
+<line x1="95" y1="70" x2="95" y2="88" class="arr" marker-end="url(#arrow)"/>
+<g class="c-gray"><rect x="20" y="90" width="150" height="46" rx="8" stroke-width="0.5"/><text class="th" x="95" y="106" text-anchor="middle" dominant-baseline="central">GitHub repo</text><text class="ts" x="95" y="123" text-anchor="middle" dominant-baseline="central">PR, then main</text></g>
+<line x1="95" y1="136" x2="95" y2="154" class="arr" marker-end="url(#arrow)"/>
+<g class="c-gray"><rect x="20" y="156" width="150" height="46" rx="8" stroke-width="0.5"/><text class="th" x="95" y="172" text-anchor="middle" dominant-baseline="central">GitHub Actions</text><text class="ts" x="95" y="189" text-anchor="middle" dominant-baseline="central">OIDC, no stored keys</text></g>
+<rect class="dash" x="230" y="20" width="430" height="368" rx="12"/>
+<text class="ts" x="246" y="36">AWS account</text>
+<rect class="solid" x="246" y="48" width="398" height="164" rx="8"/>
+<text class="th" x="262" y="64" dominant-baseline="central">Bootstrap stack (kept)</text>
+<g class="c-purple"><rect x="262" y="84" width="118" height="48" rx="8" stroke-width="0.5"/><text class="th" x="321" y="100" text-anchor="middle" dominant-baseline="central">OIDC + roles</text><text class="ts" x="321" y="118" text-anchor="middle" dominant-baseline="central">4 ci roles</text></g>
+<g class="c-purple"><rect x="392" y="84" width="118" height="48" rx="8" stroke-width="0.5"/><text class="th" x="451" y="100" text-anchor="middle" dominant-baseline="central">S3 state</text><text class="ts" x="451" y="118" text-anchor="middle" dominant-baseline="central">locking in S3</text></g>
+<g class="c-purple"><rect x="522" y="84" width="112" height="48" rx="8" stroke-width="0.5"/><text class="th" x="578" y="100" text-anchor="middle" dominant-baseline="central">ECR</text><text class="ts" x="578" y="118" text-anchor="middle" dominant-baseline="central">5 repositories</text></g>
+<text class="ts" x="262" y="170">Applied once by hand, never destroyed</text>
+<rect class="solid" x="246" y="228" width="398" height="146" rx="8"/>
+<text class="th" x="262" y="244" dominant-baseline="central">Main stack (destroyed nightly)</text>
+<g class="c-teal"><rect x="262" y="264" width="118" height="48" rx="8" stroke-width="0.5"/><text class="th" x="321" y="280" text-anchor="middle" dominant-baseline="central">VPC</text><text class="ts" x="321" y="298" text-anchor="middle" dominant-baseline="central">subnets, endpoints</text></g>
+<g class="c-teal"><rect x="392" y="264" width="118" height="48" rx="8" stroke-width="0.5"/><text class="th" x="451" y="280" text-anchor="middle" dominant-baseline="central">EKS</text><text class="ts" x="451" y="298" text-anchor="middle" dominant-baseline="central">Auto Mode, pods</text></g>
+<g class="c-teal"><rect x="522" y="264" width="112" height="48" rx="8" stroke-width="0.5"/><text class="th" x="578" y="280" text-anchor="middle" dominant-baseline="central">Data</text><text class="ts" x="578" y="298" text-anchor="middle" dominant-baseline="central">RDS, Redis, SQS</text></g>
+<text class="ts" x="262" y="346">Rebuilt each session by the pipeline</text>
+<line x1="170" y1="179" x2="244" y2="179" class="arr" marker-end="url(#arrow)"/>
+<path d="M95 202 L95 288 L244 288" class="arr" marker-end="url(#arrow)"/>
+</svg>
