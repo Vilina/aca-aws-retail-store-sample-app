@@ -7,18 +7,21 @@ Resources the pipeline needs before it can run, and that must survive the nightl
 - GitHub OIDC provider and four CI roles (`plan`, `terraform`, `push`, `deploy`)
 - ACM certificate for the store's domain, validated in the existing Route 53 zone
 
-## Apply (once, by hand)
+## Apply (by hand)
 
-Use credentials of an administrator in the account that holds the hosted zone.
+Use credentials of an administrator in the account that holds the hosted zone. State lives in the bucket this stack creates, under `bootstrap/terraform.tfstate`.
 
 ```bash
 cd terraform/bootstrap
 cp terraform.tfvars.example terraform.tfvars   # then fill in your values
-terraform init
+cp backend.hcl.example backend.hcl             # then fill in the bucket name
+terraform init -backend-config=backend.hcl
 terraform apply
 ```
 
-This stack keeps its state in a local file (gitignored). Back it up, or migrate it into the new bucket with `terraform init -migrate-state` after adding an `s3` backend block.
+**First apply in a new account:** the bucket does not exist yet. Move `backend.tf` aside, run `terraform init` and `terraform apply`, restore the file, then run `terraform init -migrate-state -backend-config=backend.hcl`.
+
+**Final teardown:** remove `backend.tf` and run `terraform init -migrate-state` to bring the state back to local before destroying the bucket.
 
 ## Use from the main stack
 
