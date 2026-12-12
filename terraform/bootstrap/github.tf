@@ -47,11 +47,17 @@ resource "aws_iam_role" "ci" {
   assume_role_policy = data.aws_iam_policy_document.trust[each.key].json
 }
 
-# plan: read everything, plus write its own lock file in the state bucket.
+# plan: read everything, decrypt the state, and write its lock file in the state bucket.
 data "aws_iam_policy_document" "plan" {
   statement {
     actions   = ["s3:PutObject", "s3:DeleteObject"]
     resources = ["${aws_s3_bucket.state.arn}/*.tflock"]
+  }
+
+  # ReadOnlyAccess does not include these.
+  statement {
+    actions   = ["kms:Decrypt", "kms:GenerateDataKey"]
+    resources = [aws_kms_key.state.arn]
   }
 }
 

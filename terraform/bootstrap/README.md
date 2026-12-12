@@ -2,7 +2,7 @@
 
 Resources the pipeline needs before it can run, and that must survive the nightly teardown of the main stack:
 
-- S3 bucket for Terraform state (versioned, encrypted, private, HTTPS only, native locking)
+- S3 bucket for Terraform state (versioned, encrypted with its own KMS key, private, HTTPS only, native locking)
 - ECR repositories, one per service
 - GitHub OIDC provider and four CI roles (`plan`, `terraform`, `push`, `deploy`)
 - ACM certificate for the store's domain, validated in the existing Route 53 zone
