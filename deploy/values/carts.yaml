@@ -2,3 +2,9 @@
 image:
   repository: 459653581653.dkr.ecr.eu-central-1.amazonaws.com/retail-store/cart
 
+app:
+  persistence:
+    provider: dynamodb
+    dynamodb:
+      # Created by terraform/main, so createTable stays false.
+      tableName: retail-store-carts
