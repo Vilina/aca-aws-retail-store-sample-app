@@ -40,6 +40,21 @@ jobs:
       - name: Connect to the cluster
         run: aws eks update-kubeconfig --name retail-store --region ${{ vars.AWS_REGION }}
 
+      # RDS keeps the password in Secrets Manager; the pod reads it from a Kubernetes Secret.
+      # Not named catalog-db: the chart owned that one, and Helm would delete it.
+      - name: Catalog database secret
+        run: |
+          read -r host secret_arn < <(aws rds describe-db-instances --db-instance-identifier retail-store-catalog \
+            --query 'DBInstances[0].[Endpoint.Address,MasterUserSecret.SecretArn]' --output text)
+          secret=$(aws secretsmanager get-secret-value --secret-id "$secret_arn" --query SecretString --output text)
+          password=$(jq -r .password <<<"$secret")
+          echo "::add-mask::$password"
+          kubectl create secret generic catalog-rds --namespace retail \
+            --from-literal=RETAIL_CATALOG_PERSISTENCE_USER="$(jq -r .username <<<"$secret")" \
+            --from-literal=RETAIL_CATALOG_PERSISTENCE_PASSWORD="$password" \
+            --dry-run=client --output yaml | kubectl apply -f -
+          echo "CATALOG_DB_ENDPOINT=$host:3306" >> "$GITHUB_ENV"
+
       - name: Deploy
         run: |
           # Images are tagged with the last commit on main that the build ran for.
@@ -50,11 +65,20 @@ jobs:
           for service in catalog carts orders checkout ui; do
             # The cart service is released as "carts", the name the others call it by.
             chart=${service/#carts/cart}
+
+            # The database address, and a restart when its password has changed.
+            extra=()
+            if [[ $service == catalog ]]; then
+              extra=(--set-string app.persistence.endpoint="$CATALOG_DB_ENDPOINT"
+                --set-string podAnnotations.secretVersion="$(kubectl get secret catalog-rds -n retail -o jsonpath='{.metadata.resourceVersion}')")
+            fi
+
             helm upgrade --install "$service" "src/$chart/chart" \
               --namespace retail \
               --values "deploy/values/$service.yaml" \
               --set-string image.tag="$TAG" \
               --set-string podAnnotations.valuesChecksum="$(sha256sum "deploy/values/$service.yaml" | cut -c1-16)" \
+              "${extra[@]}" \
               --wait --timeout 10m
           done
 
