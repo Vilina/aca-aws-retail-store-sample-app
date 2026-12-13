@@ -1,6 +1,6 @@
 name: Terraform
 
-# Pull requests plan with the read-only role. Merges to main plan and apply.
+# Pull requests plan with the read-only role. Merges to main and manual runs plan and apply.
 on:
   pull_request:
     branches: [main]
@@ -8,6 +8,7 @@ on:
   push:
     branches: [main]
     paths: [terraform/main/**, .github/workflows/terraform.yaml]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -26,7 +27,7 @@ env:
 
 jobs:
   terraform:
-    name: ${{ github.event_name == 'push' && 'apply' || 'plan' }}
+    name: ${{ github.event_name != 'pull_request' && 'apply' || 'plan' }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -42,7 +43,7 @@ jobs:
 
       - uses: aws-actions/configure-aws-credentials@v6.2.3
         with:
-          role-to-assume: ${{ github.event_name == 'push' && vars.AWS_TERRAFORM_ROLE_ARN || vars.AWS_PLAN_ROLE_ARN }}
+          role-to-assume: ${{ github.event_name != 'pull_request' && vars.AWS_TERRAFORM_ROLE_ARN || vars.AWS_PLAN_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
 
       - name: Format check
@@ -71,5 +72,5 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Apply
-        if: github.event_name == 'push'
+        if: github.event_name != 'pull_request'
         run: terraform apply -lock-timeout=5m tfplan
