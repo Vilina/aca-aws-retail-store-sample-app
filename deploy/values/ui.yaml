@@ -1,0 +1,18 @@
+# The image tag changes with every build, so pass it at install time: --set image.tag=<sha>
+image:
+  repository: 459653581653.dkr.ecr.eu-central-1.amazonaws.com/retail-store/ui
+
+app:
+  endpoints:
+    catalog: http://catalog:80
+    carts: http://carts:80
+    checkout: http://checkout:80
+    orders: http://orders:80
+
+# The only service reachable from the internet. EKS Auto Mode turns this into an ALB.
+ingress:
+  enabled: true
+  className: alb
+  annotations:
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/healthcheck-path: /actuator/health/liveness
