@@ -38,8 +38,6 @@ The `Deploy` workflow installs the five Helm charts with the values in `deploy/v
 
 ## Tear down
 
-Until there is a destroy workflow, run this from a laptop:
+Run the `Destroy` workflow on `main` from the Actions tab and type `destroy` to confirm. It uninstalls the services first, so that their load balancer is deleted, and then destroys this stack. The cluster, nodes, NAT gateway and endpoints are billed per hour.
 
-```bash
-terraform destroy   # the cluster, nodes, NAT gateway and endpoints are billed per hour
-```
+To bring it back, run the `Terraform` workflow, then `Deploy`.
