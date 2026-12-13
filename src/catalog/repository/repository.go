@@ -25,7 +25,7 @@ type CatalogRepository interface {
 }
 
 func createMySQLDatabase(config config.DatabaseConfiguration) (*gorm.DB, error) {
-	connectionString := fmt.Sprintf("%s:%s@tcp(%s)/%s?timeout=%ds&charset=utf8mb4&parseTime=True&loc=Local", config.User, config.Password, config.Endpoint, config.Name, config.ConnectTimeout)
+	connectionString := fmt.Sprintf("%s:%s@tcp(%s)/%s?timeout=%ds&charset=utf8mb4&parseTime=True&loc=Local&tls=preferred", config.User, config.Password, config.Endpoint, config.Name, config.ConnectTimeout)
 
 	var db *gorm.DB
 	var err error
