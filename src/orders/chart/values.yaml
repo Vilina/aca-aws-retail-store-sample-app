@@ -87,6 +87,10 @@ app:
   messaging:
     provider: 'in-memory'
 
+    sqs:
+      # Queue name
+      topic: ""
+
     rabbitmq:
       addresses: []
 
