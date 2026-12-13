@@ -1,13 +1,13 @@
-name: Build and push images
+name: "App: build"
 
 # Pull requests only build. Merges to main also push to ECR, tagged with the commit SHA.
 on:
   pull_request:
     branches: [main]
-    paths: [src/**, .github/workflows/build-and-push-images.yaml]
+    paths: [src/**, .github/workflows/app-build.yaml]
   push:
     branches: [main]
-    paths: [src/**, .github/workflows/build-and-push-images.yaml]
+    paths: [src/**, .github/workflows/app-build.yaml]
 
 permissions:
   contents: read

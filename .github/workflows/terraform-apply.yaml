@@ -1,13 +1,13 @@
-name: Terraform
+name: "Terraform: apply"
 
 # Pull requests plan with the read-only role. Merges to main and manual runs plan and apply.
 on:
   pull_request:
     branches: [main]
-    paths: [terraform/main/**, .github/workflows/terraform.yaml]
+    paths: [terraform/main/**, .github/workflows/terraform-apply.yaml]
   push:
     branches: [main]
-    paths: [terraform/main/**, deploy/k8s/**, .github/workflows/terraform.yaml]
+    paths: [terraform/main/**, deploy/k8s/**, .github/workflows/terraform-apply.yaml]
   workflow_dispatch:
 
 permissions:

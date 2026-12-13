@@ -1,4 +1,4 @@
-name: Destroy
+name: "Terraform: destroy"
 
 # Removes the main stack after a session. Bootstrap (state, images, roles, certificate) stays.
 on:
@@ -12,7 +12,7 @@ permissions:
   contents: read
   id-token: write
 
-# Shared with the Terraform workflow, so an apply and a destroy never overlap.
+# Shared with the apply workflow, so an apply and a destroy never overlap.
 concurrency:
   group: terraform-main
   cancel-in-progress: false
