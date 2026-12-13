@@ -26,20 +26,9 @@ resource "aws_dynamodb_table" "carts" {
 }
 
 # Pod Identity: only the carts service account gets this role.
-data "aws_iam_policy_document" "carts_trust" {
-  statement {
-    actions = ["sts:AssumeRole", "sts:TagSession"]
-
-    principals {
-      type        = "Service"
-      identifiers = ["pods.eks.amazonaws.com"]
-    }
-  }
-}
-
 resource "aws_iam_role" "carts" {
   name               = "${var.name}-carts"
-  assume_role_policy = data.aws_iam_policy_document.carts_trust.json
+  assume_role_policy = data.aws_iam_policy_document.pod_trust.json
 }
 
 data "aws_iam_policy_document" "carts" {
