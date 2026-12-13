@@ -20,3 +20,33 @@ variable "enable_nat" {
   default     = true
   description = "Give private subnets outbound internet access through one NAT gateway."
 }
+
+variable "cluster_name" {
+  type        = string
+  default     = "retail-store"
+  description = "EKS cluster name. Must match bootstrap, which scopes the deploy role to it."
+}
+
+variable "kubernetes_version" {
+  type        = string
+  default     = "1.37"
+  description = "Kubernetes version of the cluster."
+}
+
+variable "public_access_cidrs" {
+  type        = list(string)
+  default     = ["0.0.0.0/0"]
+  description = "Addresses that may reach the public API endpoint. GitHub runners need it open."
+}
+
+variable "namespace" {
+  type        = string
+  default     = "retail"
+  description = "Kubernetes namespace of the store."
+}
+
+variable "admin_principal_arns" {
+  type        = set(string)
+  default     = []
+  description = "IAM users or roles that get cluster admin."
+}
