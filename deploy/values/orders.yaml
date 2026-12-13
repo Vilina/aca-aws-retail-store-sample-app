@@ -1,0 +1,4 @@
+# The image tag changes with every build, so pass it at install time: --set image.tag=<sha>
+image:
+  repository: 459653581653.dkr.ecr.eu-central-1.amazonaws.com/retail-store/orders
+
