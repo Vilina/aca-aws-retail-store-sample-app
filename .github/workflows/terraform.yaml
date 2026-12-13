@@ -27,7 +27,7 @@ env:
 
 jobs:
   terraform:
-    name: ${{ github.event_name != 'pull_request' && 'apply' || 'plan' }}
+    name: ${{ github.event_name == 'pull_request' && 'plan only' || 'apply' }}
     runs-on: ubuntu-latest
     defaults:
       run:

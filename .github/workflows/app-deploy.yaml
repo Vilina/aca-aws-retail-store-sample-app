@@ -1,14 +1,14 @@
-name: Deploy
+name: "App: deploy"
 
 # Deploys the five services with Helm: after images are pushed, when values change, or by hand.
 on:
   workflow_run:
-    workflows: [Build and push images]
+    workflows: ["App: images"]
     types: [completed]
     branches: [main]
   push:
     branches: [main]
-    paths: [deploy/values/**, .github/workflows/deploy.yaml]
+    paths: [deploy/values/**, .github/workflows/app-deploy.yaml]
   workflow_dispatch:
 
 permissions:
@@ -43,7 +43,7 @@ jobs:
       - name: Deploy
         run: |
           # Images are tagged with the last commit on main that the build ran for.
-          TAG=$(git log -1 --first-parent --format=%H -- src .github/workflows/build-and-push-images.yaml)
+          TAG=$(git log -1 --first-parent --format=%H -- src .github/workflows/app-images.yaml)
           echo "Image tag: $TAG"
 
           for service in catalog carts orders checkout ui; do

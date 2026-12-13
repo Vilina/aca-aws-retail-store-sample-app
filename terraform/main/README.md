@@ -32,12 +32,12 @@ After the apply, the workflow also creates the `alb` IngressClass from `deploy/k
 
 ## Deploy the services
 
-The `Deploy` workflow installs the five Helm charts with the values in `deploy/values`. It runs after images are pushed, when the values change, or from **Run workflow** (use that after a rebuild). It needs the `AWS_DEPLOY_ROLE_ARN` repository variable.
+The `App: deploy` workflow installs the five Helm charts with the values in `deploy/values`. It runs after the `App: images` workflow has pushed new images to ECR, when the values change, or from **Run workflow** (use that after a rebuild). It needs the `AWS_DEPLOY_ROLE_ARN` repository variable.
 
 **TODO:** one merge that changes both `src/` and `deploy/values/` starts a deploy before the new images exist, so that run fails. The run after the build succeeds. Fix by skipping the first run, or by moving build and deploy into one parent workflow.
 
 ## Tear down
 
-Run the `Destroy` workflow on `main` from the Actions tab and type `destroy` to confirm. It uninstalls the services first, so that their load balancer is deleted, and then destroys this stack. The cluster, nodes, NAT gateway and endpoints are billed per hour.
+Run the `Terraform: destroy` workflow on `main` from the Actions tab and type `destroy` to confirm. It uninstalls the services first, so that their load balancer is deleted, and then destroys this stack. The cluster, nodes, NAT gateway and endpoints are billed per hour.
 
-To bring it back, run the `Terraform` workflow, then `Deploy`.
+To bring it back, run `Terraform`, then `App: deploy`.

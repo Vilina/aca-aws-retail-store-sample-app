@@ -1,4 +1,4 @@
-name: Destroy
+name: "Terraform: destroy"
 
 # Removes the main stack after a session. Bootstrap (state, images, roles, certificate) stays.
 on:

@@ -1,13 +1,13 @@
-name: Build and push images
+name: "App: images"
 
 # Pull requests only build. Merges to main also push to ECR, tagged with the commit SHA.
 on:
   pull_request:
     branches: [main]
-    paths: [src/**, .github/workflows/build-and-push-images.yaml]
+    paths: [src/**, .github/workflows/app-images.yaml]
   push:
     branches: [main]
-    paths: [src/**, .github/workflows/build-and-push-images.yaml]
+    paths: [src/**, .github/workflows/app-images.yaml]
 
 permissions:
   contents: read
@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   build:
-    name: ${{ matrix.service }}
+    name: ${{ matrix.service }} (${{ github.event_name == 'pull_request' && 'build only' || 'build and push' }})
     runs-on: ubuntu-latest
 
     strategy:
