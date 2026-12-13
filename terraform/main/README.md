@@ -8,7 +8,7 @@ The API endpoint is public as well as private, so that GitHub-hosted runners can
 
 ## Apply
 
-The `Terraform` workflow plans this stack on pull requests and applies it on merge to `main`. It reads these repository variables: `AWS_REGION`, `AWS_PLAN_ROLE_ARN`, `AWS_TERRAFORM_ROLE_ARN`, `TF_STATE_BUCKET` and `ADMIN_PRINCIPAL_ARNS`.
+The `Terraform` workflow plans this stack on pull requests and applies it on merge to `main`. To apply without a change, for example after a destroy, use **Run workflow** on `main` in the Actions tab. It reads these repository variables: `AWS_REGION`, `AWS_PLAN_ROLE_ARN`, `AWS_TERRAFORM_ROLE_ARN`, `TF_STATE_BUCKET` and `ADMIN_PRINCIPAL_ARNS`.
 
 To run it from a laptop instead:
 
