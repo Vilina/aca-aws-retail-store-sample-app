@@ -7,7 +7,7 @@ on:
     paths: [terraform/main/**, .github/workflows/terraform.yaml]
   push:
     branches: [main]
-    paths: [terraform/main/**, .github/workflows/terraform.yaml]
+    paths: [terraform/main/**, deploy/k8s/**, .github/workflows/terraform.yaml]
   workflow_dispatch:
 
 permissions:
@@ -74,3 +74,23 @@ jobs:
       - name: Apply
         if: github.event_name != 'pull_request'
         run: terraform apply -lock-timeout=5m tfplan
+
+  # Cluster-wide objects, which the deploy role may not create.
+  cluster-setup:
+    name: cluster setup
+    needs: terraform
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: aws-actions/configure-aws-credentials@v6.2.3
+        with:
+          role-to-assume: ${{ vars.AWS_TERRAFORM_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Apply the IngressClass
+        run: |
+          aws eks update-kubeconfig --name retail-store --region ${{ vars.AWS_REGION }}
+          kubectl apply -f deploy/k8s/ingressclass.yaml

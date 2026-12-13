@@ -28,6 +28,14 @@ Cluster admins are listed in `admin_principal_arns`. Terraform creates the `reta
 aws eks update-kubeconfig --region eu-central-1 --name retail-store
 ```
 
+After the apply, the workflow also creates the `alb` IngressClass from `deploy/k8s`.
+
+## Deploy the services
+
+The `Deploy` workflow installs the five Helm charts with the values in `deploy/values`. It runs after images are pushed, when the values change, or from **Run workflow** (use that after a rebuild). It needs the `AWS_DEPLOY_ROLE_ARN` repository variable.
+
+**TODO:** one merge that changes both `src/` and `deploy/values/` starts a deploy before the new images exist, so that run fails. The run after the build succeeds. Fix by skipping the first run, or by moving build and deploy into one parent workflow.
+
 ## Tear down
 
 Until there is a destroy workflow, run this from a laptop:
