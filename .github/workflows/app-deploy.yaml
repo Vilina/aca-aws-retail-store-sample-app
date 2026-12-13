@@ -46,6 +46,7 @@ jobs:
           TAG=$(git log -1 --first-parent --format=%H -- src .github/workflows/app-images.yaml)
           echo "Image tag: $TAG"
 
+          # The valuesChecksum annotation makes a changed values file restart the pods.
           for service in catalog carts orders checkout ui; do
             # The cart service is released as "carts", the name the others call it by.
             chart=${service/#carts/cart}
@@ -53,6 +54,7 @@ jobs:
               --namespace retail \
               --values "deploy/values/$service.yaml" \
               --set-string image.tag="$TAG" \
+              --set-string podAnnotations.valuesChecksum="$(sha256sum "deploy/values/$service.yaml" | cut -c1-16)" \
               --wait --timeout 10m
           done
 
