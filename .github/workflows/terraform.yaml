@@ -1,13 +1,13 @@
-name: "Terraform: apply"
+name: Terraform
 
 # Pull requests plan with the read-only role. Merges to main and manual runs plan and apply.
 on:
   pull_request:
     branches: [main]
-    paths: [terraform/main/**, .github/workflows/terraform-apply.yaml]
+    paths: [terraform/main/**, .github/workflows/terraform.yaml]
   push:
     branches: [main]
-    paths: [terraform/main/**, deploy/k8s/**, .github/workflows/terraform-apply.yaml]
+    paths: [terraform/main/**, deploy/k8s/**, .github/workflows/terraform.yaml]
   workflow_dispatch:
 
 permissions:
@@ -27,7 +27,7 @@ env:
 
 jobs:
   terraform:
-    name: ${{ github.event_name != 'pull_request' && 'apply' || 'plan' }}
+    name: ${{ github.event_name == 'pull_request' && 'plan only' || 'apply' }}
     runs-on: ubuntu-latest
     defaults:
       run:
