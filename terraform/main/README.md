@@ -22,11 +22,10 @@ terraform apply
 
 ## Use the cluster
 
-Cluster admins are listed in `admin_principal_arns`. After the apply, connect and create the namespace once (the `deploy` role cannot create it):
+Cluster admins are listed in `admin_principal_arns`. Terraform creates the `retail` namespace, because the `deploy` role cannot. After the apply, connect with:
 
 ```bash
 aws eks update-kubeconfig --region eu-central-1 --name retail-store
-kubectl create namespace retail
 ```
 
 ## Tear down
