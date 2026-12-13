@@ -3,7 +3,7 @@ name: "App: deploy"
 # Deploys the five services with Helm: after images are pushed, when values change, or by hand.
 on:
   workflow_run:
-    workflows: ["App: build"]
+    workflows: ["App: build and push images"]
     types: [completed]
     branches: [main]
   push:
@@ -43,7 +43,7 @@ jobs:
       - name: Deploy
         run: |
           # Images are tagged with the last commit on main that the build ran for.
-          TAG=$(git log -1 --first-parent --format=%H -- src .github/workflows/app-build.yaml)
+          TAG=$(git log -1 --first-parent --format=%H -- src .github/workflows/app-build-and-push-images.yaml)
           echo "Image tag: $TAG"
 
           for service in catalog carts orders checkout ui; do
