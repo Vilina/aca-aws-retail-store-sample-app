@@ -1,13 +1,14 @@
 # Product catalog database. RDS generates the password and keeps it in Secrets Manager,
 # encrypted with our own key, so it is never in Git or in the Terraform state.
+# The orders database uses the same key.
 resource "aws_kms_key" "catalog" {
-  description             = "Catalog database password"
+  description             = "Database passwords"
   enable_key_rotation     = true
   deletion_window_in_days = 7
 }
 
 resource "aws_kms_alias" "catalog" {
-  name          = "alias/${var.name}-catalog-db"
+  name          = "alias/${var.name}-db"
   target_key_id = aws_kms_key.catalog.key_id
 }
 
