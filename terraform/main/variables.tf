@@ -50,3 +50,14 @@ variable "admin_principal_arns" {
   default     = []
   description = "IAM users or roles that get cluster admin."
 }
+
+variable "domain_name" {
+  type        = string
+  description = "Public name of the store. Its parent domain is the Route 53 hosted zone."
+
+  # An unset repository variable arrives as "", which would otherwise plan without an error.
+  validation {
+    condition     = length(split(".", var.domain_name)) > 2
+    error_message = "domain_name must be a subdomain such as store.example.com. In CI, set the DOMAIN_NAME repository variable."
+  }
+}
