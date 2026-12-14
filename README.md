@@ -47,16 +47,37 @@ Catalog, cart and the three checkout steps:
 
 **Why EKS:** the repository already provides a Helm chart for each service, and I wanted to learn Kubernetes. EKS Auto Mode manages the nodes and the load balancer for me. ECS would have been simpler and cheaper, but would not have used the charts.
 
-## Pipelines and infrastructure
+## AWS infrastructure
+
+Everything is defined in Terraform, in `eu-central-1`, and split into two stacks by how long it lives.
+
+| Stack | Applied | Contains |
+|---|---|---|
+| [terraform/bootstrap](terraform/bootstrap/README.md) | once, from a laptop; kept | state bucket, ECR repositories, GitHub OIDC provider, CI roles, ACM certificate |
+| [terraform/main](terraform/main/README.md) | by the pipeline; destroyed between sessions | network, EKS cluster, databases, table, queue, pod roles |
+
+| Area | What is built |
+|---|---|
+| Network | a VPC across two availability zones, with public and private subnets and one NAT gateway |
+| Private access to AWS | VPC endpoints for ECR and S3, so image pulls stay inside AWS |
+| Compute | EKS with Auto Mode, which adds and removes nodes and creates the load balancer |
+| Data and messaging | RDS MySQL, RDS PostgreSQL, a DynamoDB table (pay per request) and an SQS queue |
+| Traffic | Application Load Balancer, ACM certificate and a Route 53 record |
+
+## CI/CD pipeline
 
 ![Pipelines and Terraform stacks](docs/images/aws-pipeline-and-stacks.svg)
 
-| Workflow | What it does |
-|---|---|
-| `Terraform` | plans `terraform/main` on pull requests, applies it on `main`, then sets up the IngressClass |
-| `App: images` | builds the images on pull requests, pushes them to ECR on `main` |
-| `App: deploy` | creates the database secrets, installs the Helm charts, points the domain at the load balancer |
-| `Terraform: destroy` | uninstalls the services and destroys `terraform/main`, by hand only |
+| Workflow | On a pull request | On `main` |
+|---|---|---|
+| `Terraform` | format check, validate, plan | the same, then applies the saved plan and sets up the IngressClass |
+| `App: images` | builds the images | builds them and pushes them to ECR, tagged with the commit SHA |
+| `App: deploy` | does not run | creates the database secrets, installs the Helm charts, points the domain at the load balancer |
+| `Terraform: destroy` | does not run | by hand only, after typing `destroy`: uninstalls the services and removes `terraform/main` |
+
+- A pull request shows what would change, but cannot change anything in AWS.
+- `App: deploy` starts after the images are built, when a values file changes, or by hand.
+- The deploy waits until each service is ready, so a service that does not start fails the run.
 
 To run it from scratch:
 
@@ -65,14 +86,13 @@ To run it from scratch:
 3. Run `Terraform` and wait for it to finish.
 4. Run `App: deploy`.
 
-- [terraform/bootstrap](terraform/bootstrap/README.md): how to set up the parts that are kept.
-- [terraform/main](terraform/main/README.md): how to deploy, use and destroy the rest.
+## Security
 
-## IAM and security
+**No stored AWS keys.** GitHub Actions signs in with OpenID Connect and gets short-lived credentials. Each role can be assumed only by this repository, either from a pull request or from `main`.
 
 | Identity | Allowed |
 |---|---|
-| `ci-plan` (pull requests) | read only |
+| `ci-plan` (pull requests) | read only, plus the state lock file and the state encryption key |
 | `ci-terraform` (`main` only) | administrator, to build the infrastructure |
 | `ci-push` (`main` only) | push images to the project's ECR repositories |
 | `ci-deploy` (`main` only) | edit the `retail` namespace, read the two database secrets, change the store's DNS record |
@@ -80,10 +100,19 @@ To run it from scratch:
 | `orders` pod | send to one SQS queue |
 | EKS nodes | join the cluster, pull images |
 
-- GitHub uses OpenID Connect, so no AWS access keys are stored.
-- Pods get their permissions through EKS Pod Identity.
-- RDS generates the database passwords and keeps them in Secrets Manager under a KMS key.
-- Nodes and databases are in private subnets.
+- **Pods:** permissions come from EKS Pod Identity, not from the node. The original charts run containers as non-root with a read-only filesystem.
+- **Network:** nodes and databases are in private subnets. Each database accepts connections only from the cluster.
+- **Passwords:** RDS generates them and keeps them in Secrets Manager under a KMS key. They are not in Git or in the Terraform state.
+- **Encryption:** HTTPS to the load balancer, and encryption at rest for the databases, the queue and the state.
+- **Images:** tags cannot be overwritten, and ECR scans each image when it is pushed.
+
+## Terraform state management
+
+- **Remote state** in an S3 bucket, with a separate file for each stack (`bootstrap/` and `main/`).
+- **Locking** uses the S3 lock file (`use_lockfile`), so no DynamoDB table is needed. The `Terraform` and `Terraform: destroy` workflows also never run at the same time.
+- **Protection:** the bucket is private, encrypted with its own KMS key, refuses connections without HTTPS, and cannot be destroyed by accident (`prevent_destroy`).
+- **Recovery:** versioning keeps earlier copies of the state.
+- **Not in Git:** state files, `backend.hcl` and `terraform.tfvars`. Example files show what to fill in.
 
 ## What I would improve
 
@@ -94,6 +123,7 @@ To run it from scratch:
 - Use a NAT gateway per zone and Multi-AZ databases.
 - Keep the cluster and the objects inside it in separate Terraform states.
 - Replace `AdministratorAccess` on the Terraform role, and require approval before an apply.
+- Limit who can reach the Kubernetes API. It is open to the internet, protected by IAM, because GitHub runners need it.
 - A merge that changes both `src/` and `deploy/` can start a deploy before its images are pushed.
 
 ---
