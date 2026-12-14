@@ -75,6 +75,9 @@ func main() {
 		log.Fatal(err)
 	}
 
+	// go-envconfig expands "$..." inside values, which corrupts generated passwords.
+	config.Database.Password = os.Getenv("RETAIL_CATALOG_PERSISTENCE_PASSWORD")
+
 	db, err := repository.NewRepository(config.Database)
 	if err != nil {
 		log.Fatal(err)
