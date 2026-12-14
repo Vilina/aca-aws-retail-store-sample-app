@@ -2,3 +2,10 @@
 image:
   repository: 459653581653.dkr.ecr.eu-central-1.amazonaws.com/retail-store/catalog
 
+app:
+  persistence:
+    # RDS from terraform/main. The deploy workflow passes the endpoint and creates the secret.
+    provider: mysql
+    secret:
+      create: false
+      name: catalog-rds
