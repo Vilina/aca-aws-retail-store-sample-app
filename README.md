@@ -1,3 +1,105 @@
+# My work: the retail store on AWS
+
+This repository is a fork of [aws-containers/retail-store-sample-app](https://github.com/aws-containers/retail-store-sample-app). This section describes what I did for my cloud engineering and DevOps course project. Everything after [Original project README](#original-project-readme) comes from the original repository.
+
+## What is mine and what is not
+
+| Part | From |
+|---|---|
+| The five services, their Dockerfiles and Helm charts (`src/`) | original repository |
+| `terraform/bootstrap`, `terraform/main` | mine, replacing the original `terraform/` |
+| `.github/workflows` | mine, replacing the original pipelines |
+| `deploy/` (Helm values, IngressClass) | mine |
+| Small fixes in `src/` (listed below) | mine |
+
+Fixes to the original code:
+
+- **checkout chart:** the `orders` address was only set when Redis was used, so checkout silently used a mock.
+- **orders chart:** the SQS queue name was never passed to the service.
+- **catalog:** the MySQL connection now uses TLS, which RDS MySQL 8.4 requires.
+- **catalog:** a `$` in the database password was treated as a variable reference and removed, so the login failed with some generated passwords ([#27](https://github.com/Vilina/aca-aws-retail-store-sample-app/pull/27)).
+
+## The running store
+
+The store is served over HTTPS on my own domain, [retail.vilina.c-loud.am](https://retail.vilina.c-loud.am). It is destroyed between sessions to save cost, so the address may not answer.
+
+![Home page](docs/images/store-home.png)
+
+The topology page shows which backend each service uses: RDS MySQL, DynamoDB, RDS PostgreSQL and SQS. `checkout` is still in memory.
+
+![Topology page](docs/images/store-topology.png)
+
+Catalog, cart and the three checkout steps:
+
+![Catalog, cart and checkout pages](docs/images/store-pages.png)
+
+## Architecture
+
+![Runtime architecture](docs/images/aws-runtime-architecture.svg)
+
+| Service | Data and messaging on AWS |
+|---|---|
+| `ui` | none; behind the Application Load Balancer |
+| `catalog` | RDS MySQL |
+| `carts` | DynamoDB |
+| `orders` | RDS PostgreSQL, and order events to SQS |
+| `checkout` | in memory |
+
+**Why EKS:** the repository already provides a Helm chart for each service, and I wanted to learn Kubernetes. EKS Auto Mode manages the nodes and the load balancer for me. ECS would have been simpler and cheaper, but would not have used the charts.
+
+## Pipelines and infrastructure
+
+![Pipelines and Terraform stacks](docs/images/aws-pipeline-and-stacks.svg)
+
+| Workflow | What it does |
+|---|---|
+| `Terraform` | plans `terraform/main` on pull requests, applies it on `main`, then sets up the IngressClass |
+| `App: images` | builds the images on pull requests, pushes them to ECR on `main` |
+| `App: deploy` | creates the database secrets, installs the Helm charts, points the domain at the load balancer |
+| `Terraform: destroy` | uninstalls the services and destroys `terraform/main`, by hand only |
+
+To run it from scratch:
+
+1. Apply `terraform/bootstrap` once, from a laptop.
+2. Merging a change in `src/` runs `App: images`, which pushes the images to ECR. They are kept when the rest is destroyed.
+3. Run `Terraform` and wait for it to finish.
+4. Run `App: deploy`.
+
+- [terraform/bootstrap](terraform/bootstrap/README.md): how to set up the parts that are kept.
+- [terraform/main](terraform/main/README.md): how to deploy, use and destroy the rest.
+
+## IAM and security
+
+| Identity | Allowed |
+|---|---|
+| `ci-plan` (pull requests) | read only |
+| `ci-terraform` (`main` only) | administrator, to build the infrastructure |
+| `ci-push` (`main` only) | push images to the project's ECR repositories |
+| `ci-deploy` (`main` only) | edit the `retail` namespace, read the two database secrets, change the store's DNS record |
+| `carts` pod | items of one DynamoDB table |
+| `orders` pod | send to one SQS queue |
+| EKS nodes | join the cluster, pull images |
+
+- GitHub uses OpenID Connect, so no AWS access keys are stored.
+- Pods get their permissions through EKS Pod Identity.
+- RDS generates the database passwords and keeps them in Secrets Manager under a KMS key.
+- Nodes and databases are in private subnets.
+
+## What I would improve
+
+- Block the original `ui` test pages under `/utility`. They are public and can crash the service or put load on it.
+- Move `checkout` to ElastiCache; it is still in memory.
+- Add a consumer for the order queue; nothing reads it yet.
+- Sync database passwords automatically (External Secrets Operator). RDS rotates them every 7 days, and today that needs a redeploy.
+- Use a NAT gateway per zone and Multi-AZ databases.
+- Keep the cluster and the objects inside it in separate Terraform states.
+- Replace `AdministratorAccess` on the Terraform role, and require approval before an apply.
+- A merge that changes both `src/` and `deploy/` can start a deploy before its images are pushed.
+
+---
+
+# Original project README
+
 ![Banner](./docs/images/banner.png)
 
 <div align="center">
