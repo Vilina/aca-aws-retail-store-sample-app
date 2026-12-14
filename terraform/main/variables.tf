@@ -50,3 +50,8 @@ variable "admin_principal_arns" {
   default     = []
   description = "IAM users or roles that get cluster admin."
 }
+
+variable "domain_name" {
+  type        = string
+  description = "Public name of the store. Its parent domain is the Route 53 hosted zone."
+}

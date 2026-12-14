@@ -21,6 +21,8 @@ env:
   TF_IN_AUTOMATION: true
   TF_INPUT: false
   TF_VAR_region: ${{ vars.AWS_REGION }}
+  TF_VAR_domain_name: ${{ vars.DOMAIN_NAME }}
+  DOMAIN_NAME: ${{ vars.DOMAIN_NAME }}
   TF_VAR_admin_principal_arns: ${{ vars.ADMIN_PRINCIPAL_ARNS || '[]' }}
 
 jobs:
@@ -53,6 +55,16 @@ jobs:
           fi
           aws eks update-kubeconfig --name retail-store --region ${{ vars.AWS_REGION }}
           helm uninstall ui catalog carts checkout orders --namespace retail --ignore-not-found --cascade foreground --wait --timeout 10m
+
+      # Created by the deploy workflow. It would point at a load balancer that no longer exists.
+      - name: Delete the DNS record
+        run: |
+          zone=$(aws route53 list-hosted-zones-by-name --dns-name "${DOMAIN_NAME#*.}" --query 'HostedZones[0].Id' --output text)
+          record=$(aws route53 list-resource-record-sets --hosted-zone-id "$zone" \
+            --query "ResourceRecordSets[?Name=='$DOMAIN_NAME.' && Type=='A'] | [0]" --output json)
+          if [[ $record == null ]]; then exit 0; fi
+          aws route53 change-resource-record-sets --hosted-zone-id "$zone" \
+            --change-batch "{\"Changes\":[{\"Action\":\"DELETE\",\"ResourceRecordSet\":$record}]}"
 
       - name: Init
         run: |
