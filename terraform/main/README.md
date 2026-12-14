@@ -2,7 +2,7 @@
 
 Everything that is destroyed after a session. Apply `../bootstrap` first.
 
-So far it creates the network: a VPC with two public and two private subnets, one NAT gateway (`enable_nat`), and VPC endpoints for ECR and S3. On top of it runs an EKS Auto Mode cluster with nodes in the private subnets. Carts are stored in a DynamoDB table, which only the `carts` service account may use, through EKS Pod Identity. Order events go to an SQS queue that the `orders` service account may send to. The catalog is in RDS MySQL in the private subnets; RDS keeps its password in Secrets Manager under our own KMS key, and rotates it every 7 days, after which `App: deploy` must run again.
+So far it creates the network: a VPC with two public and two private subnets, one NAT gateway (`enable_nat`), and VPC endpoints for ECR and S3. On top of it runs an EKS Auto Mode cluster with nodes in the private subnets. Carts are stored in a DynamoDB table, which only the `carts` service account may use, through EKS Pod Identity. Order events go to an SQS queue that the `orders` service account may send to. The catalog is in RDS MySQL in the private subnets; RDS keeps its password in Secrets Manager under our own KMS key, and rotates it every 7 days, after which `App: deploy` must run again. Orders are in RDS PostgreSQL, set up the same way.
 
 The API endpoint is public as well as private, so that GitHub-hosted runners can deploy. Production would keep it private and run self-hosted runners in the VPC.
 
