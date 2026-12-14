@@ -5,6 +5,9 @@ metadata:
   name: alb
 spec:
   scheme: internet-facing
+  # The certificate for the store's domain, from terraform/bootstrap.
+  certificateARNs:
+    - arn:aws:acm:eu-central-1:459653581653:certificate/039f5abb-3e21-4d67-ac26-a72bf0ff3bef
 ---
 apiVersion: networking.k8s.io/v1
 kind: IngressClass

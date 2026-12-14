@@ -92,6 +92,23 @@ jobs:
               --wait --timeout 10m
           done
 
+      # The domain follows the load balancer, which gets a new name after every rebuild.
+      - name: DNS record
+        env:
+          DOMAIN_NAME: ${{ vars.DOMAIN_NAME }}
+        run: |
+          kubectl wait ingress/ui --namespace retail --timeout=5m \
+            --for=jsonpath='{.status.loadBalancer.ingress[0].hostname}'
+          host=$(kubectl get ingress ui --namespace retail -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
+          lb_zone=$(aws elbv2 describe-load-balancers \
+            --query "LoadBalancers[?DNSName=='$host'].CanonicalHostedZoneId" --output text)
+          zone=$(aws route53 list-hosted-zones-by-name --dns-name "${DOMAIN_NAME#*.}" --query 'HostedZones[0].Id' --output text)
+          change=$(jq -n --arg name "$DOMAIN_NAME" --arg host "$host" --arg zone "$lb_zone" \
+            '{Changes: [{Action: "UPSERT", ResourceRecordSet: {Name: $name, Type: "A",
+              AliasTarget: {HostedZoneId: $zone, DNSName: $host, EvaluateTargetHealth: true}}}]}')
+          aws route53 change-resource-record-sets --hosted-zone-id "$zone" --change-batch "$change"
+          echo "Store: https://$DOMAIN_NAME" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Show the result
         if: always()
         run: kubectl get pods,ingress --namespace retail
