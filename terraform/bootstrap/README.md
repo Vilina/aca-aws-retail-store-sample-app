@@ -7,21 +7,76 @@ Resources the pipeline needs before it can run, and that must survive the nightl
 - GitHub OIDC provider and four CI roles (`plan`, `terraform`, `push`, `deploy`)
 - ACM certificate for the store's domain, validated in the existing Route 53 zone
 
-## Apply (by hand)
+## Set up from scratch
 
-Use credentials of an administrator in the account that holds the hosted zone. State lives in the bucket this stack creates, under `bootstrap/terraform.tfstate`.
+Use this for a new account, or after the bootstrap stack has been destroyed. You need administrator credentials for the account that holds the hosted zone, Terraform 1.10 or newer, and the AWS CLI.
+
+### 1. Fill in the settings
 
 ```bash
 cd terraform/bootstrap
 cp terraform.tfvars.example terraform.tfvars   # then fill in your values
-cp backend.hcl.example backend.hcl             # then fill in the bucket name
+cp backend.hcl.example backend.hcl             # then fill in your account ID
+```
+
+Skip the copies if you already have both files.
+
+### 2. Apply without the remote backend
+
+The state bucket does not exist yet, so Terraform first keeps the state on your laptop, creates the bucket, then moves the state into it.
+
+```bash
+rm -rf .terraform               # forget any earlier backend; this is only a cache
+mv backend.tf backend.tf.off
+terraform init
+terraform apply
+mv backend.tf.off backend.tf
+terraform init -migrate-state -backend-config=backend.hcl
+```
+
+AWS can take a while to free the name of a deleted bucket. If creating it fails, try again later.
+
+### 3. Set the GitHub repository variables
+
+In **Settings → Secrets and variables → Actions → Variables**. After a rebuild in the same account they are already right.
+
+| Variable | Value |
+|---|---|
+| `AWS_REGION` | the region, such as `eu-central-1` |
+| `AWS_PLAN_ROLE_ARN`, `AWS_TERRAFORM_ROLE_ARN`, `AWS_PUSH_ROLE_ARN`, `AWS_DEPLOY_ROLE_ARN` | from `terraform output ci_role_arns` |
+| `TF_STATE_BUCKET` | from `terraform output state_bucket` |
+| `DOMAIN_NAME` | the same address as `domain_name` |
+| `ADMIN_PRINCIPAL_ARNS` | a JSON list of the IAM users or roles that get cluster admin |
+
+### 4. Update the values written in files
+
+A new certificate has a new ARN. Get it with `terraform output certificate_arn`, put it in [deploy/k8s/ingressclass.yaml](../../deploy/k8s/ingressclass.yaml), and merge to `main`.
+
+In a different account or region, also change the image repository in each file in [deploy/values](../../deploy/values). Use `terraform output ecr_repository_urls`. That merge starts `App: deploy`, which fails until the next two steps are done.
+
+### 5. Build the cluster
+
+The merge in step 4 starts the `Terraform` workflow. Wait until it is green, or start it by hand with **Run workflow**.
+
+### 6. Build the images and deploy
+
+The new ECR repositories are empty, and `App: images` has no manual start. Do one of these:
+
+- open the last `App: images` run on `main` and choose **Re-run all jobs** (possible for 30 days after the original run)
+- merge a change under `src/`
+
+`App: deploy` starts when the images are pushed, and points the domain at the load balancer.
+
+## Later changes to this stack
+
+```bash
 terraform init -backend-config=backend.hcl
 terraform apply
 ```
 
-**First apply in a new account:** the bucket does not exist yet. Move `backend.tf` aside, run `terraform init` and `terraform apply`, restore the file, then run `terraform init -migrate-state -backend-config=backend.hcl`.
+State is stored under `bootstrap/terraform.tfstate`.
 
-**Final teardown:** remove `backend.tf` and run `terraform init -migrate-state` to bring the state back to local before destroying the bucket.
+**Final teardown:** destroy the main stack first, then run [scripts/destroy-bootstrap.sh](../../scripts/destroy-bootstrap.sh) from a laptop. It checks that the main stack is gone, asks for confirmation, moves the state to local and destroys everything here.
 
 ## Use from the main stack
 
