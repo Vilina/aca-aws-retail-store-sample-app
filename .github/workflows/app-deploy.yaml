@@ -40,20 +40,25 @@ jobs:
       - name: Connect to the cluster
         run: aws eks update-kubeconfig --name retail-store --region ${{ vars.AWS_REGION }}
 
-      # RDS keeps the password in Secrets Manager; the pod reads it from a Kubernetes Secret.
-      # Not named catalog-db: the chart owned that one, and Helm would delete it.
-      - name: Catalog database secret
+      # RDS keeps each password in Secrets Manager; the pods read them from Kubernetes Secrets.
+      # Not named <service>-db: the charts owned those, and Helm would delete them.
+      - name: Database secrets
         run: |
-          read -r host secret_arn < <(aws rds describe-db-instances --db-instance-identifier retail-store-catalog \
-            --query 'DBInstances[0].[Endpoint.Address,MasterUserSecret.SecretArn]' --output text)
-          secret=$(aws secretsmanager get-secret-value --secret-id "$secret_arn" --query SecretString --output text)
-          password=$(jq -r .password <<<"$secret")
-          echo "::add-mask::$password"
-          kubectl create secret generic catalog-rds --namespace retail \
-            --from-literal=RETAIL_CATALOG_PERSISTENCE_USER="$(jq -r .username <<<"$secret")" \
-            --from-literal=RETAIL_CATALOG_PERSISTENCE_PASSWORD="$password" \
-            --dry-run=client --output yaml | kubectl apply -f -
-          echo "CATALOG_DB_ENDPOINT=$host:3306" >> "$GITHUB_ENV"
+          # database_secret <service> <SERVICE> <port> <suffix of the user variable the service reads>
+          database_secret() {
+            read -r host secret_arn < <(aws rds describe-db-instances --db-instance-identifier "retail-store-$1" \
+              --query 'DBInstances[0].[Endpoint.Address,MasterUserSecret.SecretArn]' --output text)
+            secret=$(aws secretsmanager get-secret-value --secret-id "$secret_arn" --query SecretString --output text)
+            password=$(jq -r .password <<<"$secret")
+            echo "::add-mask::$password"
+            kubectl create secret generic "$1-rds" --namespace retail \
+              --from-literal="RETAIL_$2_PERSISTENCE_$4=$(jq -r .username <<<"$secret")" \
+              --from-literal="RETAIL_$2_PERSISTENCE_PASSWORD=$password" \
+              --dry-run=client --output yaml | kubectl apply -f -
+            echo "$2_DB_ENDPOINT=$host:$3" >> "$GITHUB_ENV"
+          }
+          database_secret catalog CATALOG 3306 USER
+          database_secret orders ORDERS 5432 USERNAME
 
       - name: Deploy
         run: |
@@ -67,10 +72,15 @@ jobs:
             chart=${service/#carts/cart}
 
             # The database address, and a restart when its password has changed.
+            case $service in
+              catalog) endpoint=$CATALOG_DB_ENDPOINT ;;
+              orders) endpoint=$ORDERS_DB_ENDPOINT ;;
+              *) endpoint= ;;
+            esac
             extra=()
-            if [[ $service == catalog ]]; then
-              extra=(--set-string app.persistence.endpoint="$CATALOG_DB_ENDPOINT"
-                --set-string podAnnotations.secretVersion="$(kubectl get secret catalog-rds -n retail -o jsonpath='{.metadata.resourceVersion}')")
+            if [[ -n $endpoint ]]; then
+              extra=(--set-string app.persistence.endpoint="$endpoint"
+                --set-string podAnnotations.secretVersion="$(kubectl get secret "$service-rds" -n retail -o jsonpath='{.metadata.resourceVersion}')")
             fi
 
             helm upgrade --install "$service" "src/$chart/chart" \
