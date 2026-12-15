@@ -82,9 +82,10 @@ Everything is defined in Terraform, in `eu-central-1`, and split into two stacks
 To run it from scratch:
 
 1. Apply `terraform/bootstrap` once, from a laptop.
-2. Merging a change in `src/` runs `App: images`, which pushes the images to ECR. They are kept when the rest is destroyed.
-3. Run `Terraform` and wait for it to finish.
-4. Run `App: deploy`.
+2. Run `Terraform` and wait for it to finish.
+3. Build the images with `App: images`. `App: deploy` follows.
+
+The first setup also needs repository variables and a certificate ARN. All steps are in [Set up from scratch](terraform/bootstrap/README.md#set-up-from-scratch). Between sessions, only `terraform/main` is destroyed and the images are kept, so `Terraform` and `App: deploy` are enough.
 
 ## Security
 
