@@ -40,13 +40,20 @@ AWS can take a while to free the name of a deleted bucket. If creating it fails,
 
 In **Settings → Secrets and variables → Actions → Variables**. After a rebuild in the same account they are already right.
 
+Run `terraform output` in this folder to see the values the first four rows come from.
+
 | Variable | Value |
 |---|---|
 | `AWS_REGION` | the region, such as `eu-central-1` |
-| `AWS_PLAN_ROLE_ARN`, `AWS_TERRAFORM_ROLE_ARN`, `AWS_PUSH_ROLE_ARN`, `AWS_DEPLOY_ROLE_ARN` | from `terraform output ci_role_arns` |
-| `TF_STATE_BUCKET` | from `terraform output state_bucket` |
-| `DOMAIN_NAME` | the same address as `domain_name` |
+| `AWS_PLAN_ROLE_ARN` | output `ci_role_arns`, entry `plan` |
+| `AWS_TERRAFORM_ROLE_ARN` | output `ci_role_arns`, entry `terraform` |
+| `AWS_PUSH_ROLE_ARN` | output `ci_role_arns`, entry `push` |
+| `AWS_DEPLOY_ROLE_ARN` | output `ci_role_arns`, entry `deploy` |
+| `TF_STATE_BUCKET` | output `state_bucket` |
+| `DOMAIN_NAME` | the same address as `domain_name` in `terraform.tfvars` |
 | `ADMIN_PRINCIPAL_ARNS` | a JSON list of the IAM users or roles that get cluster admin |
+
+`ci_role_arns` is one output holding four ARNs, one for each role, so each variable takes a different entry from it.
 
 ### 4. Update the values written in files
 
